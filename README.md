@@ -53,7 +53,7 @@ OK: the buggy version is refused. AnTT's counterexample:
   ... `limit` = `1`, `spent` = `1`, `amount` = `4294967295` ...
 ```
 
-Nobody told AnTT about the overflow. It found those numbers by itself.
+The claim only describes how 32-bit addition works. AnTT found the numbers that break it by itself.
 
 ## What has been checked, and what hasn't
 

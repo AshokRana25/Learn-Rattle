@@ -1,0 +1,11 @@
+//! The version that most of us would write first. The sum can pass the largest u32.
+
+#![targets("x86_64-linux")]
+
+#[total]
+pub fn approve(limit: u32, spent: u32, amount: u32) -> bool
+    requires { spent ≤ limit }
+    ensures { result ≡ leb (spent + amount) limit }
+{
+    spent + amount <= limit
+}

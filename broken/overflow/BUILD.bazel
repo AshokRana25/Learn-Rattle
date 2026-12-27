@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# This must not build.
+rattle_library(
+    name = "overflow",
+    tags = ["manual"],
+    deps = ["@rattle//library/std"],
+)

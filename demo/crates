@@ -1,0 +1,3 @@
+core ../../rattle/rattle/library/core/src/lib.rt
+guard ../guard/src/lib.rt
+demo src/main.rt guard

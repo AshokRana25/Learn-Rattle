@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ◌≡◌, ◌≤◌
+from Rattle.guard.crate.given use run-given
+from Rattle.guard.specs use spend
+
+-- True before and after every request: the budget holds, and the rest of the run gives the specified total.
+abbrev pub run {𝓁} : run-given {𝓁, _}
+run = record {
+  loop-amount = λ now. (now.spent ≤ now.limit)
+      × (spend now.limit now.spent now.amount-iterator ≡ spend now.limit 0 now.requests.now);
+}

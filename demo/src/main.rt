@@ -1,0 +1,12 @@
+//! An agent with a budget of 100 asks for 40, 20, 70 and 4,294,967,290. It gets 60, which is the exit status.
+
+#![targets("x86_64-linux")]
+
+use guard::run;
+
+#[total]
+fn main() -> u8
+    ensures { result ≡ 60 }
+{
+    run(100, &[40, 20, 70, 4294967290]) as u8
+}

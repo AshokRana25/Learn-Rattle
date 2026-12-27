@@ -1,0 +1,9 @@
+-- What the guard should do, in five lines.
+
+from RattleGenerated.Prelude use List, [], cond, leb, ℕ, ◌+◌, ◌∷◌
+
+-- The total paid: pay a request if it fits in the budget, and skip it otherwise.
+abbrev pub spend : (limit spent : ℕ) → List ℕ → ℕ
+spend _ spent [] = spent
+spend limit spent (amount ∷ rest) =
+    cond (leb (spent + amount) limit) (spend limit (spent + amount) rest) (spend limit spent rest)

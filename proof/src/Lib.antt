@@ -1,0 +1,58 @@
+-- The spending guard, checked by AnTT, the proof assistant inside Rattle.
+-- ℕ is a natural number of any size, and `leb a b` is `a <= b` as a Bool.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌≤◌
+from native.Bool use leb
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- ---- What we want
+
+-- The total paid: pay a request if it still fits in the budget, and skip it otherwise.
+abbrev pub spend : (limit spent : ℕ) → List ℕ → ℕ
+spend _ spent [] = spent
+spend limit spent (amount ∷ rest) =
+    cond (leb (spent + amount) limit) (spend limit (spent + amount) rest) (spend limit spent rest)
+
+-- ---- What the code does
+
+-- The safe test subtracts, so nothing can overflow.
+abbrev pub approve : (limit spent amount : ℕ) → Bool
+approve limit spent amount = leb amount (limit - spent)
+
+-- The obvious test adds first. In 32 bits, the sum wraps around.
+abbrev pub approve_wrapping : (limit spent amount : ℕ) → Bool
+approve_wrapping limit spent amount = leb ((spent + amount) % 4294967296) limit
+
+abbrev pub run : (limit spent : ℕ) → List ℕ → ℕ
+run _ spent [] = spent
+run limit spent (amount ∷ rest) =
+    cond (approve limit spent amount) (run limit (spent + amount) rest) (run limit spent rest)
+
+-- ---- Theorems, for every limit and every list of requests
+
+-- The safe test says yes exactly when the payment fits.
+pub approve_is_right : (limit spent amount : ℕ) → spent ≤ limit
+    → approve limit spent amount ≡ leb (spent + amount) limit
+approve_is_right limit spent amount within = grind
+
+pub run_as_specified : (limit spent : ℕ) (requests : List ℕ) → spent ≤ limit
+    → run limit spent requests ≡ spend limit spent requests
+run_as_specified _ _ [] _ = refl
+run_as_specified limit spent (amount ∷ rest) within = grind_qf (approve_is_right limit spent amount within,
+    run_as_specified limit (spent + amount) rest, run_as_specified limit spent rest within)
+
+pub never_over_budget : (limit spent : ℕ) (requests : List ℕ) → spent ≤ limit
+    → run limit spent requests ≤ limit
+never_over_budget _ _ [] within = within
+never_over_budget limit spent (amount ∷ rest) within = grind_qf (never_over_budget limit (spent + amount) rest,
+    never_over_budget limit spent rest within)
+
+-- ---- The bug: 100 is the budget, 60 is spent, and the agent asks for 4,294,967,290.
+
+pub the_bug : approve_wrapping 100 60 4294967290 ≡ true
+the_bug = refl
+
+pub the_fix : approve 100 60 4294967290 ≡ false
+the_fix = refl

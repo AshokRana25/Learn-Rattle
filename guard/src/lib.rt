@@ -1,0 +1,27 @@
+//! A spending guard for an AI agent. The agent may ask for anything; this code decides.
+
+#![targets("x86_64-linux")]
+
+/// Says yes exactly when the payment still fits in the budget.
+#[total]
+pub fn approve(limit: u32, spent: u32, amount: u32) -> bool
+    requires { spent ≤ limit }
+    ensures { result ≡ leb (spent + amount) limit }
+{
+    amount <= limit - spent
+}
+
+/// Goes through the agent's requests in order, and returns the total that was paid.
+#[total]
+pub fn run(limit: u32, requests: &[u32]) -> u32
+    ensures within_budget { result ≤ limit }
+    ensures as_specified { result ≡ specs.spend limit 0 requests.now }
+{
+    let mut spent = 0;
+    for &amount in requests {
+        if approve(limit, spent, amount) {
+            spent += amount;
+        }
+    }
+    spent
+}

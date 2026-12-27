@@ -1,0 +1,8 @@
+{
+  "name": "spend_guard_refused",
+  "mounts": {
+    "native": "../../../rattle/antt/lib/native",
+    "std": "../../../rattle/antt/lib"
+  },
+  "native-extensions": ["nat"]
+}

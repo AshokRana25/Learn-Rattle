@@ -1,0 +1,7 @@
+module(name = "agent_spend_guard")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",  # a checkout of github.com/anthropics/rattle, beside this folder
+)

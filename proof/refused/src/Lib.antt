@@ -1,0 +1,13 @@
+-- This file must fail. It claims that the obvious 32-bit test is right, which is false.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≤◌
+from native.Bool use leb
+from std.Bool use Bool
+from std.Path use ◌≡◌
+
+abbrev approve_wrapping : (limit spent amount : ℕ) → Bool
+approve_wrapping limit spent amount = leb ((spent + amount) % 4294967296) limit
+
+wrapping_is_right : (limit spent amount : ℕ) → spent ≤ limit → limit < 4294967296 → amount < 4294967296
+    → approve_wrapping limit spent amount ≡ leb (spent + amount) limit
+wrapping_is_right limit spent amount within limit_fits amount_fits = grind

@@ -4,6 +4,8 @@ A small first project in [Rattle](https://github.com/anthropics/rattle), Anthrop
 
 **The idea:** an AI agent may ask to spend any amount of money. A few lines of ordinary code decide whether to pay. We prove that those lines never go over the budget, for every budget and every list of requests.
 
+**New to proofs?** Start with the [study guide](STUDY.md). It explains the words and symbols, walks through the proof, and has exercises with answers.
+
 ## The bug
 
 This is the check that most of us would write first:
@@ -100,6 +102,8 @@ With the full compiler built, `bazel build //guard //demo` should prove the Ratt
 | `rust/` | The bug in ordinary Rust |
 
 ## Exercises
+
+The [study guide](STUDY.md#7-exercises) has the answers.
 
 1. Change `limit - spent` to `limit` in `approve` in `proof/src/Lib.antt`, and run `./check.sh`. What does AnTT say?
 2. Prove that the total paid never goes down: `spent ≤ run limit spent requests`.

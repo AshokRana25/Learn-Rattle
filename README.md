@@ -43,6 +43,31 @@ pub fn approve(limit: u32, spent: u32, amount: u32) -> bool
 - `ensures` is what the function promises: it says yes exactly when the payment fits. The `+` in a promise is ordinary maths, so it can't wrap around. (`leb a b` means "is `a` at most `b`?")
 - `#[total]` says that it always finishes and never panics.
 
+## When the budget changes
+
+A reader on LinkedIn pointed out that `requires { spent ≤ limit }` is doing a lot of quiet work. If somebody cuts the budget from 100 to 50 after 80 is spent, it's no longer true. In a Rust release build, `limit - spent` then wraps around too, and the fixed check pays almost anything:
+
+```
+spent 80, budget cut to 50, agent asks for 1000000, limit = wanted: PAID
+spent 80, budget cut to 50, agent asks for 1000000, limit = set_limit(spent, wanted): refused
+```
+
+So the budget may only change through `set_limit`, which never goes below what is already spent:
+
+```rattle
+#[total]
+pub fn set_limit(spent: u32, wanted: u32) -> u32
+    ensures still_covers_spent { spent ≤ result }
+    ensures as_specified { result ≡ specs.new_limit spent wanted }
+{
+    if spent <= wanted { wanted } else { spent }
+}
+```
+
+In this example the new limit is 80, not 50. The guard can't take back the 80 that is spent, but it pays nothing more. The proof in `proof/` covers any mix of payments and budget changes, in any order.
+
+**Not covered: two agents at once.** If two agents read the same `spent` before either one writes it back, both can be paid from the same money. The proof assumes that requests are handled one at a time. A real system has to make sure of that, for example with a lock or a database transaction around the check and the update.
+
 ## What the proof checker says
 
 Rattle's proofs are written in **AnTT**, the proof assistant that comes with it. `./check.sh` asks AnTT two things:
@@ -59,9 +84,10 @@ The claim only describes how 32-bit addition works. AnTT found the numbers that 
 
 | Part | Status |
 |---|---|
-| [`proof/`](proof/src/Lib.antt): the guard's logic, written in AnTT | ✅ Proved: it matches its specification and never goes over budget |
+| [`proof/`](proof/src/Lib.antt): the guard's logic, written in AnTT | ✅ Proved: it matches its specification and never goes over budget, also when the budget changes |
+| Two agents that share a budget at the same time | ❌ Not covered |
 | [`proof/refused/`](proof/refused/src/Lib.antt): the claim that the buggy version is right | ✅ Refused, with a counterexample |
-| [`rust/`](rust/naive.rs): the bug in ordinary Rust | ✅ Runs, and overspends |
+| [`rust/`](rust): both bugs in ordinary Rust | ✅ Run, and overspend |
 | [`guard/`](guard/src/lib.rt) and [`demo/`](demo/src/main.rt): the guard in Rattle | ✅ Compiles and runs with Rattle's small starter compiler, and pays out 60 of 100 as it should. ⏳ Its proofs haven't been run, since that needs the full compiler |
 
 The proof in `proof/` is about a model of the guard, written by hand to match the Rattle code. The full Rattle compiler would prove the Rattle code itself. It has to be built from source, which its README says takes four to six hours on 12 cores with 32 GB of memory, so that is the next step.
@@ -86,7 +112,8 @@ To compile and run the Rattle code itself, without its proofs, use the small com
 ```sh
 export PATH=$PWD/../rattle/antt/target/release:$PATH
 JOBS=3 ../rattle/rattle/reference/stage0/stage0.sh --unproved demo/crates ./demo.bin
-./demo.bin; echo $?    # prints 60: the agent asked for 40, 20, 70 and 4294967290, and got 40 + 20
+./demo.bin; echo $?    # prints 60: the agent asked for 40, 20, 70 and 4294967290, and got 40 + 20.
+                       # After a cut to 50, it asked for 1000 more and got nothing.
 ```
 
 With the full compiler built, `bazel build //guard //demo` should prove the Rattle code, and `bazel build //broken/overflow` should fail. Those two commands have not been run yet.
@@ -96,10 +123,10 @@ With the full compiler built, `bazel build //guard //demo` should prove the Ratt
 | Folder | What is in it |
 |---|---|
 | `guard/` | The guard: code in `src/`, the promise in `specs/`, proofs in `proofs/` |
-| `demo/` | A program that runs four requests through the guard |
+| `demo/` | A program that runs four requests through the guard, cuts the budget, and asks again |
 | `broken/overflow/` | The buggy version in Rattle, which shouldn't build |
 | `proof/` | The same logic in AnTT, which you can check without the compiler |
-| `rust/` | The bug in ordinary Rust |
+| `rust/` | The bugs in ordinary Rust: the sum that wraps (`naive.rs`), and the budget cut (`limit_cut.rs`) |
 
 ## Exercises
 

@@ -56,3 +56,54 @@ the_bug = refl
 
 pub the_fix : approve 100 60 4294967290 ≡ false
 the_fix = refl
+
+-- ---- Changing the budget
+
+-- `requires { spent ≤ limit }` has to stay true when somebody changes the limit. Cutting 100 to 50 after
+-- 80 is spent breaks it, and then the 32-bit subtraction wraps around too.
+abbrev pub approve_after_cut : (limit spent amount : ℕ) → Bool
+approve_after_cut limit spent amount = leb amount ((limit + 4294967296 - spent) % 4294967296)
+
+pub the_cut_bug : approve_after_cut 50 80 1000000 ≡ true
+the_cut_bug = refl
+
+-- So a cut can't go below what is already spent.
+abbrev pub new_limit : (spent wanted : ℕ) → ℕ
+new_limit spent wanted = cond (leb spent wanted) wanted spent
+
+pub still_covers_spent : (spent wanted : ℕ) → spent ≤ new_limit spent wanted
+still_covers_spent spent wanted = grind_qf
+
+-- After a cut to `spent` or less, the only payment that still fits is 0.
+pub a_cut_stops_payments : (spent wanted amount : ℕ) → wanted ≤ spent
+    → approve (new_limit spent wanted) spent amount ≡ true → amount ≡ 0
+a_cut_stops_payments spent wanted amount is_cut said_yes = grind_qf
+
+-- Requests and changes of the budget, in any order.
+pub data Event : Type 0 where
+  pay : ℕ → Event
+  change_limit : ℕ → Event
+
+pub record Account : Type 0 where
+  pub limit : ℕ
+  pub spent : ℕ
+
+abbrev pub step : Account → Event → Account
+step it (pay amount) =
+    cond (approve it.limit it.spent amount) (record { limit = it.limit; spent = it.spent + amount }) it
+step it (change_limit wanted) = record { limit = new_limit it.spent wanted; spent = it.spent }
+
+abbrev pub history : Account → List Event → Account
+history it [] = it
+history it (event ∷ rest) = history (step it event) rest
+
+step_is_safe : (it : Account) (event : Event) → it.spent ≤ it.limit → (step it event).spent ≤ (step it event).limit
+step_is_safe it (pay amount) within = grind_qf
+step_is_safe it (change_limit wanted) _ = still_covers_spent it.spent wanted
+
+-- Whatever happens, and in whatever order, no more is spent than the budget at that time.
+pub always_within_budget : (it : Account) (events : List Event) → it.spent ≤ it.limit
+    → (history it events).spent ≤ (history it events).limit
+always_within_budget _ [] within = within
+always_within_budget it (event ∷ rest) within =
+    always_within_budget (step it event) rest (step_is_safe it event within)

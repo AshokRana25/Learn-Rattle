@@ -11,6 +11,15 @@ pub fn approve(limit: u32, spent: u32, amount: u32) -> bool
     amount <= limit - spent
 }
 
+/// Changes the budget. A cut can't go below what is already spent, so `spent ≤ limit` stays true.
+#[total]
+pub fn set_limit(spent: u32, wanted: u32) -> u32
+    ensures still_covers_spent { spent ≤ result }
+    ensures as_specified { result ≡ specs.new_limit spent wanted }
+{
+    if spent <= wanted { wanted } else { spent }
+}
+
 /// Goes through the agent's requests in order, and returns the total that was paid.
 #[total]
 pub fn run(limit: u32, requests: &[u32]) -> u32

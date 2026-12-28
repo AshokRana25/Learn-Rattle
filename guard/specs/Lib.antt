@@ -1,4 +1,4 @@
--- What the guard should do, in five lines.
+-- What the guard should do.
 
 from RattleGenerated.Prelude use List, [], cond, leb, ℕ, ◌+◌, ◌∷◌
 
@@ -7,3 +7,7 @@ abbrev pub spend : (limit spent : ℕ) → List ℕ → ℕ
 spend _ spent [] = spent
 spend limit spent (amount ∷ rest) =
     cond (leb (spent + amount) limit) (spend limit (spent + amount) rest) (spend limit spent rest)
+
+-- The new budget: what was asked for, or what is already spent if that is more.
+abbrev pub new_limit : (spent wanted : ℕ) → ℕ
+new_limit spent wanted = cond (leb spent wanted) wanted spent

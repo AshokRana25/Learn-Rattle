@@ -81,6 +81,8 @@ Open [`proof/src/Lib.antt`](proof/src/Lib.antt) and read it in this order:
    - An empty list pays nothing more, so the total stays within the budget.
    - For `amount ∷ rest`, the proof uses itself on the shorter list `rest`.
 
+5. **`always_within_budget`** covers a budget that changes. An `Event` is a payment or a change of the limit, and the proof handles a list of them one at a time. It works because `new_limit` never goes below what is already spent.
+
 This way of proving things about lists is called **induction**. It is like a row of dominoes: show that the first one falls, and that each one knocks over the next.
 
 Then open [`proof/refused/src/Lib.antt`](proof/refused/src/Lib.antt). It claims that the buggy check is right, and AnTT answers with a counterexample.
@@ -103,7 +105,7 @@ Try each one before you open its answer.
 <details>
 <summary>Answer</summary>
 
-It refuses `approve_is_right`, and shows that the claim fails when `limit`, `spent` and `amount` are all 1. The budget is used up, but the broken check pays again. It refuses the other two theorems as well. Undo the change afterwards.
+It refuses `approve_is_right`, and shows that the claim fails when `limit`, `spent` and `amount` are all 1. The budget is used up, but the broken check pays again. It also refuses the theorems that depend on it, such as `never_over_budget`. Undo the change afterwards.
 
 </details>
 
@@ -153,7 +155,7 @@ Yes. The proof only shows that the code matches the specification. If the specif
 <details>
 <summary>Why does <code>amount &lt;= limit - spent</code> not have an overflow problem of its own?</summary>
 
-Subtraction goes wrong only when `spent` is larger than `limit`. The line `requires { spent ≤ limit }` rules that out, and the caller has to prove it.
+Subtraction goes wrong only when `spent` is larger than `limit`. The line `requires { spent ≤ limit }` rules that out, and the caller has to prove it. That includes whoever changes the limit, which is why `set_limit` exists.
 
 </details>
 
@@ -161,6 +163,13 @@ Subtraction goes wrong only when `spent` is larger than `limit`. The line `requi
 <summary>What is the difference between <code>a ≤ b</code> and <code>leb a b</code>?</summary>
 
 `a ≤ b` is a claim that you prove. `leb a b` is a value, `true` or `false`, that a program can compute and act on.
+
+</details>
+
+<details>
+<summary>Is the budget safe if two agents ask at the same moment?</summary>
+
+This proof doesn't say so. It handles one request at a time. If both agents read the same `spent` before either one writes it back, both can be paid from the same money. You would need a lock or a transaction, and a proof about that too.
 
 </details>
 

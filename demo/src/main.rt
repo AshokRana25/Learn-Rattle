@@ -1,12 +1,18 @@
-//! An agent with a budget of 100 asks for 40, 20, 70 and 4,294,967,290. It gets 60, which is the exit status.
+//! An agent with a budget of 100 asks for 40, 20, 70 and 4,294,967,290, and gets 60.
+//! Then the budget is cut to 50, and the agent asks for 1,000 more. The exit status is the total paid.
 
 #![targets("x86_64-linux")]
 
-use guard::run;
+use guard::{approve, run, set_limit};
 
 #[total]
 fn main() -> u8
     ensures { result ≡ 60 }
 {
-    run(100, &[40, 20, 70, 4294967290]) as u8
+    let spent = run(100, &[40, 20, 70, 4294967290]);
+    let limit = set_limit(spent, 50);
+    if approve(limit, spent, 1000) {
+        return 1;
+    }
+    spent as u8
 }
